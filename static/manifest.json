@@ -1,0 +1,8 @@
+{
+  "name": "DarkKitchen OS",
+  "short_name": "DarkKitchen",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#fff7f0",
+  "theme_color": "#8b3e2f"
+}

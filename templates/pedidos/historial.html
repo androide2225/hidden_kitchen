@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial de Pedidos - Cocina Oculta</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7f0; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h1, h2 { color: #8b3e2f; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        a { color: #8b3e2f; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #f4a261; color: white; font-size: 12px; }
+        .meta { color: #666; font-size: 0.9rem; margin: 4px 0 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Historial de Pedidos</h1>
+            <p>Todos los pedidos registrados en el sistema.</p>
+            <div>
+                <a href="{% url 'home' %}">Inicio</a> |
+                <a href="{% url 'clientes' %}">Clientes</a> |
+                <a href="{% url 'productos' %}">Productos</a> |
+                <a href="{% url 'inventario' %}">Inventario</a> |
+                <a href="{% url 'historial' %}">Historial</a>
+            </div>
+        </div>
+        <div class="card">
+            <h2>Pedidos realizados</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Cliente</th>
+                        <th>Teléfono</th>
+                        <th>Menú</th>
+                        <th>Estado</th>
+                        <th>Creado</th>
+                        <th>Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pedido in pedidos %}
+                        <tr>
+                            <td>{{ pedido.cliente }}</td>
+                            <td>{{ pedido.telefono_cliente }}</td>
+                            <td>{{ pedido.get_plato_display }}</td>
+                            <td><span class="badge">{{ pedido.get_estado_display }}</span></td>
+                            <td>{{ pedido.fecha_creacion|date:"d/m/Y H:i" }}</td>
+                            <td>{{ pedido.observaciones|default:'Sin observaciones' }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="6">No hay pedidos registrados.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

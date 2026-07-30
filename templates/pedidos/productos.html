@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Productos - Cocina Oculta</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7f0; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h1, h2 { color: #8b3e2f; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #eee; }
+        a { color: #8b3e2f; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Productos</h1>
+            <p>Lista de productos disponibles en el inventario.</p>
+            <label for="nav-select"><strong>Ir a:</strong></label>
+            <select id="nav-select" class="form-control" onchange="if(this.value) window.location.href=this.value;">
+                <option value="">Selecciona una página</option>
+                <option value="{% url 'home' %}">Inicio</option>
+                <option value="{% url 'clientes' %}">Clientes</option>
+                <option value="{% url 'productos' %}">Productos</option>
+                <option value="{% url 'inventario' %}">Inventario</option>
+                <option value="{% url 'historial' %}">Historial de pedidos</option>
+            </select>
+        </div>
+        <div class="card">
+            <h2>Listado de productos</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nombre</th>
+                        <th>Descripción</th>
+                        <th>Precio</th>
+                        <th>Activo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for producto in productos %}
+                        <tr>
+                            <td>{{ producto.nombre }}</td>
+                            <td>{{ producto.descripcion }}</td>
+                            <td>${{ producto.precio }}</td>
+                            <td>{{ producto.activo|yesno:"Sí,No" }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr><td colspan="4">No hay productos disponibles.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

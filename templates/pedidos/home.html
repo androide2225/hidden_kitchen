@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cocina Oculta</title>
+    <meta name="theme-color" content="#8b3e2f">
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <style>
+        body { font-family: Arial, sans-serif; background: #fff7f0; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .card { background: white; border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+        h1, h2 { color: #8b3e2f; }
+        form { display: grid; gap: 10px; }
+        .form-control { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+        button { background: #8b3e2f; color: white; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; }
+        .pedido { border-left: 4px solid #f4a261; padding-left: 10px; margin-bottom: 10px; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; background: #f4a261; color: white; font-size: 12px; }
+        .menu-list { list-style: none; padding: 0; margin: 0; }
+        .menu-list li { padding: 8px 0; border-bottom: 1px solid #eee; }
+        .menu-list li:last-child { border-bottom: none; }
+        .nav-links { margin-top: 16px; }
+        .nav-links a { margin-right: 14px; color: #8b3e2f; text-decoration: none; font-weight: bold; }
+        .nav-links a:hover { text-decoration: underline; }
+        .meta { color: #666; font-size: 0.9rem; margin: 6px 0 0; }
+        #whatsapp-button { background: #25d366; border-radius: 8px; color: white; border: none; padding: 10px 16px; cursor: pointer; }
+        #whatsapp-button:hover { opacity: 0.95; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>Cocina Oculta</h1>
+            <p>Sistema sencillo para recibir y organizar pedidos.</p>
+        </div>
+
+        <div class="card">
+            <h2>Menú del día</h2>
+            <p>Selecciona entre estos cinco menús fijos. El menú del día es constante para simplificar la elección del cliente y agilizar la cocina.</p>
+            <ul class="menu-list">
+                {% for code, label in menu_options %}
+                    <li>{{ label }}</li>
+                {% endfor %}
+            </ul>
+            <div class="nav-links">
+                <strong>Ir a:</strong>
+                <a href="{% url 'home' %}">Inicio</a>
+                <a href="{% url 'clientes' %}">Clientes</a>
+                <a href="{% url 'productos' %}">Productos</a>
+                <a href="{% url 'inventario' %}">Inventario</a>
+                <a href="{% url 'historial' %}">Historial de pedidos</a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Nuevo pedido</h2>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <datalist id="clientes-datalist"></datalist>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button type="submit">Guardar pedido</button>
+                    <button type="button" id="whatsapp-button" style="background:#25d366;">Enviar por WhatsApp</button>
+                </div>
+                <p style="margin-top:8px; color:#666; font-size:0.9rem;">Usa el número con código de país, por ejemplo <strong>573001234567</strong>.</p>
+            </form>
+        </div>
+        <div class="card">
+            <h2>API REST básica</h2>
+            <p>Endpoints disponibles para pedidos, clientes, productos e inventario.</p>
+            <ul class="menu-list">
+                <li><code>/api/pedidos/</code></li>
+                <li><code>/api/pedidos/&lt;id&gt;/</code></li>
+                <li><code>/api/clientes/</code></li>
+                <li><code>/api/productos/</code></li>
+                <li><code>/api/inventario/</code></li>
+            </ul>
+        </div>
+
+        <div class="card">
+            <h2>Últimos pedidos</h2>
+            {% for pedido in pedidos %}
+                <div class="pedido">
+                    <strong>{{ pedido.cliente }}</strong> — {{ pedido.get_plato_display }}
+                    <span class="badge">{{ pedido.get_estado_display }}</span>
+                    <p class="meta">Creado: {{ pedido.fecha_creacion|date:"d/m/Y H:i" }}</p>
+                    {% if pedido.telefono_cliente %}<p class="meta">Teléfono: {{ pedido.telefono_cliente }}</p>{% endif %}
+                    {% if pedido.observaciones %}<p>{{ pedido.observaciones }}</p>{% endif %}
+                </div>
+            {% empty %}
+                <p>No hay pedidos todavía.</p>
+            {% endfor %}
+        </div>
+    </div>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('{% static "sw.js" %}').catch((err) => {
+                    console.warn('Service Worker registration failed:', err);
+                });
+            });
+        }
+
+        const clienteInput = document.getElementById('cliente-input');
+        const clientePhoneInput = document.getElementById('cliente-phone');
+        const whatsappButton = document.getElementById('whatsapp-button');
+        const clienteDatalist = document.getElementById('clientes-datalist');
+        const pedidoPlatoSelect = document.querySelector('select[name="plato"]');
+        const pedidoObservaciones = document.querySelector('textarea[name="observaciones"]');
+        const pedidoPrecio = '20.000';
+        let clienteSearchTimeout = null;
+        let clienteSuggestions = [];
+
+        function normalizePhone(phone) {
+            return phone.replace(/\D/g, '');
+        }
+
+        function buildWhatsappUrl(phone, clientName, item, observaciones) {
+            const cleanPhone = normalizePhone(phone);
+            if (!cleanPhone) {
+                return null;
+            }
+            const description = item ? `Pedido: ${item}` : 'Pedido';
+            const comments = observaciones ? `\nObservaciones: ${observaciones}` : '';
+            const message = encodeURIComponent(
+                `Hola ${clientName || 'cliente'},\n${description}\nValor: ${pedidoPrecio} COP\n${comments}\nResponde SÍ si confirmas o NO si no deseas este pedido.`
+            );
+            return `https://wa.me/${cleanPhone}?text=${message}`;
+        }
+
+        function fillPhoneForClient(name) {
+            const match = clienteSuggestions.find((cliente) => cliente.nombre.toLowerCase() === name.toLowerCase());
+            if (match && match.telefono) {
+                clientePhoneInput.value = match.telefono;
+            }
+        }
+
+        function updateClienteSuggestions(query) {
+            if (!query) {
+                clienteDatalist.innerHTML = '';
+                clienteSuggestions = [];
+                return;
+            }
+
+            fetch(`/api/clientes/?q=${encodeURIComponent(query)}`)
+                .then((response) => response.ok ? response.json() : [])
+                .then((data) => {
+                    clienteSuggestions = data;
+                    clienteDatalist.innerHTML = '';
+                    data.forEach((cliente) => {
+                        const option = document.createElement('option');
+                        option.value = cliente.nombre;
+                        clienteDatalist.appendChild(option);
+                    });
+                })
+                .catch((error) => {
+                    console.warn('Error cargando clientes:', error);
+                });
+        }
+
+        if (clienteInput) {
+            clienteInput.addEventListener('input', (event) => {
+                clearTimeout(clienteSearchTimeout);
+                const query = event.target.value.trim();
+                clienteSearchTimeout = setTimeout(() => updateClienteSuggestions(query), 250);
+            });
+
+            clienteInput.addEventListener('change', (event) => {
+                fillPhoneForClient(event.target.value.trim());
+            });
+        }
+
+        if (whatsappButton) {
+            whatsappButton.addEventListener('click', () => {
+                const phone = clientePhoneInput.value.trim();
+                const name = clienteInput.value.trim();
+                const item = pedidoPlatoSelect ? pedidoPlatoSelect.options[pedidoPlatoSelect.selectedIndex].text : '';
+                const observaciones = pedidoObservaciones ? pedidoObservaciones.value.trim() : '';
+                const url = buildWhatsappUrl(phone, name, item, observaciones);
+                if (!url) {
+                    alert('Ingresa el teléfono del cliente con código de país para usar WhatsApp.');
+                    return;
+                }
+                window.open(url, '_blank');
+            });
+        }
+    </script>
+</body>
+</html>
