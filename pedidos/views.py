@@ -1,4 +1,5 @@
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from .forms import ClienteForm, PedidoForm
 from .models import Cliente, Inventario, Pedido, Producto
@@ -50,6 +51,36 @@ def inventario(request):
     return render(request, 'pedidos/inventario.html', {'inventario': inventario})
 
 
+@require_POST
+def actualizar_estado_pedido(request):
+    pedido_id = request.POST.get('pedido_id')
+    nuevo_estado = request.POST.get('estado')
+
+    if not pedido_id or not nuevo_estado:
+        return redirect('historial')
+
+    try:
+        pedido = Pedido.objects.get(pk=pedido_id)
+    except Pedido.DoesNotExist:
+        return redirect('historial')
+
+    if nuevo_estado in dict(Pedido.STATUS_CHOICES):
+        pedido.estado = nuevo_estado
+        pedido.save()
+
+    return redirect('historial')
+
+
 def historial(request):
+    if request.method == 'POST':
+        return actualizar_estado_pedido(request)
+
     pedidos = Pedido.objects.order_by('-fecha_creacion')
-    return render(request, 'pedidos/historial.html', {'pedidos': pedidos})
+    return render(
+        request,
+        'pedidos/historial.html',
+        {
+            'pedidos': pedidos,
+            'status_choices': Pedido.STATUS_CHOICES,
+        },
+    )

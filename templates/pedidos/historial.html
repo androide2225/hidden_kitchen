@@ -49,7 +49,18 @@
                             <td>{{ pedido.cliente }}</td>
                             <td>{{ pedido.telefono_cliente }}</td>
                             <td>{{ pedido.get_plato_display }}</td>
-                            <td><span class="badge">{{ pedido.get_estado_display }}</span></td>
+                            <td>
+                                <form method="post" action="{% url 'actualizar_estado_pedido' %}" style="display:flex; gap:8px; align-items:center;">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="pedido_id" value="{{ pedido.id }}">
+                                    <select name="estado" style="padding:6px; border-radius:6px; border:1px solid #ddd;">
+                                        {% for value, label in status_choices %}
+                                            <option value="{{ value }}" {% if pedido.estado == value %}selected{% endif %}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" style="padding:6px 10px; border:none; border-radius:6px; background:#8b3e2f; color:white; cursor:pointer;">Cambiar</button>
+                                </form>
+                            </td>
                             <td>{{ pedido.fecha_creacion|date:"d/m/Y H:i" }}</td>
                             <td>{{ pedido.observaciones|default:'Sin observaciones' }}</td>
                         </tr>
